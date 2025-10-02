@@ -1,0 +1,4 @@
+commit eb115f7348f368e228be5eaee29c314622fb596f
+Author: Frederic Pillon <frederic.pillon@st.com>
+
+    chore: bump release version to 2.11.0

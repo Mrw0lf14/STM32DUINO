@@ -1,0 +1,4 @@
+commit 6efb99d72af47a8f5938ef2a642e9f3b0f69cad1
+Author: Frederic Pillon <frederic.pillon@st.com>
+
+    doc: update badge version to 2.3.1
