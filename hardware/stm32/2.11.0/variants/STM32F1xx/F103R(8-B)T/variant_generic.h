@@ -1,6 +1,6 @@
 /*
  *******************************************************************************
- * Copyright (c) 2020-2021, STMicroelectronics
+ * Copyright (c) 2020, STMicroelectronics
  * All rights reserved.
  *
  * This software component is licensed by ST under BSD 3-Clause license,
@@ -101,13 +101,8 @@
 #define NUM_ANALOG_INPUTS       16
 
 // On-board LED pin number
-#define LED1               		PC12
-#define LED2					PB4
-#define LED3					PC13
-
-// On-board LED pin number
 #ifndef LED_BUILTIN
-  #define LED_BUILTIN           LED3
+  #define LED_BUILTIN           PNUM_NOT_DEFINED
 #endif
 
 // On-board user button
@@ -117,10 +112,10 @@
 
 // SPI definitions
 #ifndef PIN_SPI_SS
-  #define PIN_SPI_SS            PB12
+  #define PIN_SPI_SS            PA4
 #endif
 #ifndef PIN_SPI_SS1
-  #define PIN_SPI_SS1           PNUM_NOT_DEFINED
+  #define PIN_SPI_SS1           PA15
 #endif
 #ifndef PIN_SPI_SS2
   #define PIN_SPI_SS2           PNUM_NOT_DEFINED
@@ -129,62 +124,44 @@
   #define PIN_SPI_SS3           PNUM_NOT_DEFINED
 #endif
 #ifndef PIN_SPI_MOSI
-  #define PIN_SPI_MOSI          PB15
+  #define PIN_SPI_MOSI          PA7
 #endif
 #ifndef PIN_SPI_MISO
-  #define PIN_SPI_MISO          PB14
+  #define PIN_SPI_MISO          PA6
 #endif
 #ifndef PIN_SPI_SCK
-  #define PIN_SPI_SCK           PB13
+  #define PIN_SPI_SCK           PA5
 #endif
 
 // I2C definitions
 #ifndef PIN_WIRE_SDA
-  #define PIN_WIRE_SDA          PB11
+  #define PIN_WIRE_SDA          PB7
 #endif
 #ifndef PIN_WIRE_SCL
-  #define PIN_WIRE_SCL          PB10
+  #define PIN_WIRE_SCL          PB6
 #endif
 
 // Timer Definitions
 // Use TIM6/TIM7 when possible as servo and tone don't need GPIO output pin
 #ifndef TIMER_TONE
-  #define TIMER_TONE            TIM4
+  #define TIMER_TONE            TIM3
 #endif
 #ifndef TIMER_SERVO
-  #define TIMER_SERVO           TIM3
+  #define TIMER_SERVO           TIM4
 #endif
 
 // UART Definitions
 #ifndef SERIAL_UART_INSTANCE
-  #define SERIAL_UART_INSTANCE  1  // USART1 как основной Serial
+  #define SERIAL_UART_INSTANCE  2
 #endif
 
-#define ENABLE_HWSERIAL1
-#define ENABLE_HWSERIAL3
-
-// Default Serial (SERIAL_UART_INSTANCE)
+// Default pin used for generic 'Serial' instance
+// Mandatory for Firmata
 #ifndef PIN_SERIAL_RX
-  #define PIN_SERIAL_RX         PA10  // USART1_RX
+  #define PIN_SERIAL_RX         PA3
 #endif
 #ifndef PIN_SERIAL_TX
-  #define PIN_SERIAL_TX         PA9   // USART1_TX  
-#endif
-
-// Serial1 (USART1)
-#ifndef PIN_SERIAL1_RX
-  #define PIN_SERIAL1_RX         PA10
-#endif
-#ifndef PIN_SERIAL1_TX
-  #define PIN_SERIAL1_TX         PA9
-#endif
-
-// Serial3 (USART3) 
-#ifndef PIN_SERIAL3_RX
-  #define PIN_SERIAL3_RX         PC11
-#endif
-#ifndef PIN_SERIAL3_TX
-  #define PIN_SERIAL3_TX         PC10
+  #define PIN_SERIAL_TX         PA2
 #endif
 
 /*----------------------------------------------------------------------------

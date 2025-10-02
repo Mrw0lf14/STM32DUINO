@@ -121,10 +121,12 @@ uint8_t Servo::attach(int pin, int min, int max, int value)
   if (this->servoIndex < MAX_SERVOS) {
     pinMode(pin, OUTPUT);                                   // set servo pin to output
     servos[this->servoIndex].Pin.nbr = pin;
-    write(value);
     // todo min/max check: abs(min - MIN_PULSE_WIDTH) /4 < 128
     this->min  = (MIN_PULSE_WIDTH - min) / 4; //resolution of min/max is 4 uS
     this->max  = (MAX_PULSE_WIDTH - max) / 4;
+
+    write(value); // set the initial position
+
     // initialize the timer if it has not already been initialized
     if (isTimerActive() == false) {
       TimerServoInit();
@@ -143,7 +145,7 @@ void Servo::detach()
   }
 }
 
-/*void Servo::write(int value)
+void Servo::write(int value)
 {
   // treat values less than 544 as angles in degrees (valid values in microseconds are handled as microseconds)
   if (value < MIN_PULSE_WIDTH) {
@@ -156,18 +158,6 @@ void Servo::detach()
     value = map(value, 0, 180, SERVO_MIN(), SERVO_MAX());
   }
   writeMicroseconds(value);
-}*/
-
-void Servo::write(int value)
-{
-	if (value < -180){
-		value = -180;
-	}
-	if (value > 180){
-		value = 180;
-	}
-	value += 180;
-	this->writeMicroseconds((int)(MIN_PULSE_WIDTH + (MAX_PULSE_WIDTH - MIN_PULSE_WIDTH) * (float)value / 360));
 }
 
 void Servo::writeMicroseconds(int value)
@@ -175,12 +165,13 @@ void Servo::writeMicroseconds(int value)
   // calculate and store the values for the given channel
   byte channel = this->servoIndex;
   if ((channel < MAX_SERVOS)) {  // ensure channel is valid
-		if (value < SERVO_MIN()) {        // ensure pulse width is valid
-		  value = SERVO_MIN();
-		} else if (value > SERVO_MAX()) {
-		  value = SERVO_MAX();
-		}
-	servos[channel].ticks = value;
+    if (value < SERVO_MIN()) {        // ensure pulse width is valid
+      value = SERVO_MIN();
+    } else if (value > SERVO_MAX()) {
+      value = SERVO_MAX();
+    }
+
+    servos[channel].ticks = value;
   }
 }
 

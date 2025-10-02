@@ -20,8 +20,6 @@
 #define ARDUINO_MAIN
 #include "Arduino.h"
 
-static volatile bool is_enabled = true;
-
 // Force init to be called *first*, i.e. before static object allocation.
 // Otherwise, statically allocated objects that need HAL may fail.
 __attribute__((constructor(101))) void premain()
@@ -44,48 +42,22 @@ __attribute__((constructor(101))) void premain()
   init();
 }
 
-void shutdown_handler(){
-	is_enabled = !is_enabled;
-	if (!is_enabled)
-		digitalWrite(PC14, LOW);
-	else
-		digitalWrite(PC14, HIGH);
-}
-
 /*
  * \brief Main entry point of Arduino application
  */
 int main(void)
 {
   initVariant();
-  
-  pinMode(PC14, OUTPUT);
-  digitalWrite(PC14, HIGH);
-  digitalWrite(PC15, HIGH);
-  pinMode(PC15, INPUT_PULLUP);
-  attachInterrupt(digitalPinToInterrupt(PC15), shutdown_handler, FALLING);
-  Serial.begin(115200);
-  
+
   setup();
-  
+
   for (;;) {
 #if defined(CORE_CALLBACK)
     CoreCallback();
 #endif
     loop();
     serialEventRun();
-
   }
 
   return 0;
-}
-
-namespace std
-{
-	void __throw_bad_function_call()
-	{
-		//print_msg("STL ERROR");
-		//add_str_to_ring_buf("STL ERROR");
-		while(1);
-	}
 }
