@@ -132,6 +132,10 @@ class Stream : public Print {
     // Arduino String functions to be added here
     String readString();
     String readStringUntil(char terminator);
+    String readln();
+
+  protected:
+    static String read_buf;
 
   protected:
     long parseInt(char ignore)

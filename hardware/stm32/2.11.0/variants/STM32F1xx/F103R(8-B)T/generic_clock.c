@@ -13,6 +13,13 @@
 #if defined(ARDUINO_GENERIC_F103R8TX) || defined(ARDUINO_GENERIC_F103RBTX)
 #include "pins_arduino.h"
 
+/*uint16_t Get_JTAG_ID(){
+	if (*(uint8_t *)(0xE00FFFE8) & 0x08){
+		return ((*(uint8_t *)(0xE00FFFD0) & 0x0F) << 8) | ((*(uint8_t *)(0xE00FFFE4) & 0xFF) >> 3) | ((*( uint8_t *)(0xE00FFFE8) & 0x07) << 5) + 1 ;
+	}
+	return 0;
+}*/
+
 /**
   * @brief  System Clock Configuration
   * @param  None
@@ -21,6 +28,7 @@
 WEAK void SystemClock_Config(void)
 #if defined(USBCON)
 {
+	//uint16_t JTAG_ID;
   RCC_OscInitTypeDef RCC_OscInitStruct = {};
   RCC_ClkInitTypeDef RCC_ClkInitStruct = {};
   RCC_PeriphCLKInitTypeDef PeriphClkInit = {};
@@ -34,6 +42,14 @@ WEAK void SystemClock_Config(void)
   RCC_OscInitStruct.PLL.PLLState = RCC_PLL_ON;
   RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSI_DIV2;
   RCC_OscInitStruct.PLL.PLLMUL = RCC_PLL_MUL12;
+  
+  /*RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSE;
+  RCC_OscInitStruct.HSEState = RCC_HSE_ON;
+  RCC_OscInitStruct.HSEPredivValue = RCC_HSE_PREDIV_DIV1;
+  RCC_OscInitStruct.PLL.PLLState = RCC_PLL_ON;
+  RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSE;
+  RCC_OscInitStruct.PLL.PLLMUL = RCC_PLL_MUL6;*/
+  
   if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK) {
     Error_Handler();
   }
@@ -49,8 +65,20 @@ WEAK void SystemClock_Config(void)
   if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_1) != HAL_OK) {
     Error_Handler();
   }
-  PeriphClkInit.PeriphClockSelection = RCC_PERIPHCLK_USB;
+
+  //JTAG_ID = Get_JTAG_ID();	//0x07A3 is GD, 0x041 is ST
+
+	PeriphClkInit.PeriphClockSelection = RCC_PERIPHCLK_USB;
+	
+  /*if (JTAG_ID == 0x07A3){
+	  PeriphClkInit.UsbClockSelection = RCC_USBCLKSOURCE_PLL;
+  }
+  else{
+	  PeriphClkInit.UsbClockSelection = 0;//RCC_USBCLKSOURCE_PLL;
+  }*/
+
   PeriphClkInit.UsbClockSelection = RCC_USBCLKSOURCE_PLL;
+  PeriphClkInit.AdcClockSelection = RCC_CFGR_ADCPRE_DIV6;
   if (HAL_RCCEx_PeriphCLKConfig(&PeriphClkInit) != HAL_OK) {
     Error_Handler();
   }

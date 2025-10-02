@@ -747,22 +747,22 @@ String String::substring(unsigned int left, unsigned int right) const
 /*  Modification                             */
 /*********************************************/
 
-void String::replace(char find, char replace)
+const String& String::replace(char find, char replace)
 {
-  if (!buffer) {
-    return;
-  }
-  for (char *p = buffer; *p; p++) {
-    if (*p == find) {
-      *p = replace;
+  if (buffer) {
+    for (char *p = buffer; *p; p++) {
+      if (*p == find) {
+        *p = replace;
+      }
     }
   }
+  return *this;
 }
 
-void String::replace(const String &find, const String &replace)
+const String& String::replace(const String &find, const String &replace)
 {
   if (len == 0 || find.len == 0) {
-    return;
+    return *this;
   }
   int diff = replace.len - find.len;
   char *readFrom = buffer;
@@ -791,10 +791,10 @@ void String::replace(const String &find, const String &replace)
       size += diff;
     }
     if (size == len) {
-      return;
+      return *this;
     }
     if (size > capacity && !changeBuffer(size)) {
-      return;  // XXX: tell user!
+      return *this;
     }
     int index = len - 1;
     while (index >= 0 && (index = lastIndexOf(find, index)) >= 0) {
@@ -806,23 +806,21 @@ void String::replace(const String &find, const String &replace)
       index--;
     }
   }
+  return *this;
 }
 
-void String::remove(unsigned int index)
+const String& String::remove(unsigned int index)
 {
   // Pass the biggest integer as the count. The remove method
   // below will take care of truncating it at the end of the
   // string.
-  remove(index, (unsigned int) -1);
+  return remove(index, (unsigned int) -1);
 }
 
-void String::remove(unsigned int index, unsigned int count)
+const String& String::remove(unsigned int index, unsigned int count)
 {
-  if (index >= len) {
-    return;
-  }
-  if (count <= 0) {
-    return;
+  if (index >= len || count <= 0) {
+    return *this;
   }
   if (count > len - index) {
     count = len - index;
@@ -831,46 +829,54 @@ void String::remove(unsigned int index, unsigned int count)
   len = len - count;
   memmove(writeTo, buffer + index + count, len - index);
   buffer[len] = 0;
+  return *this;
 }
 
-void String::toLowerCase(void)
+const String& String::toLowerCase(void)
 {
-  if (!buffer) {
-    return;
+  if (buffer) {
+    for (char *p = buffer; *p; p++) {
+      *p = tolower(*p);
+    }
   }
-  for (char *p = buffer; *p; p++) {
-    *p = tolower(*p);
-  }
+  return *this;
 }
 
-void String::toUpperCase(void)
+const String& String::toUpperCase(void)
 {
-  if (!buffer) {
-    return;
+  if (buffer) {
+    for (char *p = buffer; *p; p++) {
+      *p = toupper(*p);
+    }
   }
-  for (char *p = buffer; *p; p++) {
-    *p = toupper(*p);
-  }
+  return *this;
 }
 
-void String::trim(void)
+const String& String::trim(int side)
 {
   if (!buffer || len == 0) {
-    return;
+    return *this;
   }
+  if (side == 0) side = 3;
+
   char *begin = buffer;
-  while (isspace(*begin)) {
-    begin++;
+  if (side & 1) {
+    while (isspace(*begin)) {
+      begin++;
+    }
   }
   char *end = buffer + len - 1;
-  while (isspace(*end) && end >= begin) {
-    end--;
+  if (side & 2) {
+    while (isspace(*end) && end >= begin) {
+      end--;
+    }
   }
   len = end + 1 - begin;
   if (begin > buffer) {
     memcpy(buffer, begin, len);
   }
   buffer[len] = 0;
+  return *this;
 }
 
 /*********************************************/

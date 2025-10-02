@@ -30,8 +30,7 @@
 #if defined(HAVE_HWSERIAL1) || defined(HAVE_HWSERIAL2) || defined(HAVE_HWSERIAL3) ||\
   defined(HAVE_HWSERIAL4) || defined(HAVE_HWSERIAL5) || defined(HAVE_HWSERIAL6) ||\
   defined(HAVE_HWSERIAL7) || defined(HAVE_HWSERIAL8) || defined(HAVE_HWSERIAL9) ||\
-  defined(HAVE_HWSERIAL10) || defined(HAVE_HWSERIALLP1) || defined(HAVE_HWSERIALLP2) ||\
-  defined(HAVE_HWSERIALLP3)
+  defined(HAVE_HWSERIAL10) || defined(HAVE_HWSERIALLP1) || defined(HAVE_HWSERIALLP2)
   // SerialEvent functions are weak, so when the user doesn't define them,
   // the linker just sets their address to 0 (which is checked below).
   #if defined(HAVE_HWSERIAL1)
@@ -113,21 +112,17 @@
     HardwareSerial SerialLP2(LPUART2);
     void serialEventLP2() __attribute__((weak));
   #endif
-  #if defined(HAVE_HWSERIALLP3)
-    HardwareSerial SerialLP2(LPUART3);
-    void serialEventLP3() __attribute__((weak));
-  #endif
 #endif // HAVE_HWSERIALx
 
 // Constructors ////////////////////////////////////////////////////////////////
-HardwareSerial::HardwareSerial(uint32_t _rx, uint32_t _tx, uint32_t _rts, uint32_t _cts)
+HardwareSerial::HardwareSerial(uint32_t _rx, uint32_t _tx)
 {
-  init(digitalPinToPinName(_rx), digitalPinToPinName(_tx), digitalPinToPinName(_rts), digitalPinToPinName(_cts));
+  init(digitalPinToPinName(_rx), digitalPinToPinName(_tx));
 }
 
-HardwareSerial::HardwareSerial(PinName _rx, PinName _tx, PinName _rts, PinName _cts)
+HardwareSerial::HardwareSerial(PinName _rx, PinName _tx)
 {
-  init(_rx, _tx, _rts, _cts);
+  init(_rx, _tx);
 }
 
 HardwareSerial::HardwareSerial(void *peripheral, HalfDuplexMode_t halfDuplex)
@@ -137,14 +132,12 @@ HardwareSerial::HardwareSerial(void *peripheral, HalfDuplexMode_t halfDuplex)
   // If Serial is defined in variant set
   // the Rx/Tx pins for com port if defined
 #if defined(Serial) && defined(PIN_SERIAL_TX)
-#if !defined(USBCON) || defined(USBD_USE_CDC) && defined(DISABLE_GENERIC_SERIALUSB)
   if ((void *)this == (void *)&Serial) {
 #if defined(PIN_SERIAL_RX)
     setRx(PIN_SERIAL_RX);
 #endif
     setTx(PIN_SERIAL_TX);
   } else
-#endif
 #endif
 #if defined(PIN_SERIAL1_TX) && defined(USART1_BASE)
     if (peripheral == USART1) {
@@ -272,30 +265,11 @@ HardwareSerial::HardwareSerial(void *peripheral, HalfDuplexMode_t halfDuplex)
                             setTx(PIN_SERIALLP2_TX);
                           } else
 #endif
-#if defined(PIN_SERIALLP3_TX) && defined(LPUART3_BASE)
-                            if (peripheral == LPUART3) {
-#if defined(PIN_SERIALLP3_RX)
-                              setRx(PIN_SERIALLP3_RX);
-#endif
-                              setTx(PIN_SERIALLP3_TX);
-                            } else
-#endif
-#if defined(PIN_SERIAL_TX)
-                              // If PIN_SERIAL_TX is defined but Serial is mapped on other peripheral
-                              // (usually SerialUSB) use the pins defined for specified peripheral
-                              // instead of the first one found
-                              if ((pinmap_peripheral(digitalPinToPinName(PIN_SERIAL_TX), PinMap_UART_TX) == peripheral)) {
-#if defined(PIN_SERIAL_RX)
-                                setRx(PIN_SERIAL_RX);
-#endif
-                                setTx(PIN_SERIAL_TX);
-                              } else
-#endif
-                              {
-                                // else get the pins of the first peripheral occurrence in PinMap
-                                _serial.pin_rx = pinmap_pin(peripheral, PinMap_UART_RX);
-                                _serial.pin_tx = pinmap_pin(peripheral, PinMap_UART_TX);
-                              }
+                            // else get the pins of the first peripheral occurrence in PinMap
+                          {
+                            _serial.pin_rx = pinmap_pin(peripheral, PinMap_UART_RX);
+                            _serial.pin_tx = pinmap_pin(peripheral, PinMap_UART_TX);
+                          }
   if (halfDuplex == HALF_DUPLEX_ENABLED) {
     _serial.pin_rx = NC;
   }
@@ -312,7 +286,7 @@ HardwareSerial::HardwareSerial(PinName _rxtx)
   init(NC, _rxtx);
 }
 
-void HardwareSerial::init(PinName _rx, PinName _tx, PinName _rts, PinName _cts)
+void HardwareSerial::init(PinName _rx, PinName _tx)
 {
   if (_rx == _tx) {
     _serial.pin_rx = NC;
@@ -320,14 +294,13 @@ void HardwareSerial::init(PinName _rx, PinName _tx, PinName _rts, PinName _cts)
     _serial.pin_rx = _rx;
   }
   _serial.pin_tx = _tx;
-  _serial.pin_rts = _rts;
-  _serial.pin_cts = _cts;
   _serial.rx_buff = _rx_buffer;
   _serial.rx_head = 0;
   _serial.rx_tail = 0;
   _serial.tx_buff = _tx_buffer;
   _serial.tx_head = 0;
-  _serial.tx_tail = 0;
+  _serial.tx_tail = 0; 
+  _serial.user_cb = NULL;
 }
 
 void HardwareSerial::configForLowPower(void)
@@ -359,6 +332,10 @@ void HardwareSerial::_rx_complete_irq(serial_t *obj)
       obj->rx_buff[obj->rx_head] = c;
       obj->rx_head = i;
     }
+	
+	if (obj->user_cb){
+		obj->user_cb();
+	}
   }
 }
 
@@ -446,19 +423,22 @@ void HardwareSerial::begin(unsigned long baud, byte config)
       break;
   }
 
-  _ready = uart_init(&_serial, (uint32_t)baud, databits, parity, stopbits, _rx_invert, _tx_invert, _data_invert);
-  if (_ready) {
-    enableHalfDuplexRx();
-    uart_attach_rx_callback(&_serial, _rx_complete_irq);
-  }
+  uart_init(&_serial, (uint32_t)baud, databits, parity, stopbits);
+  enableHalfDuplexRx();
+  uart_attach_rx_callback(&_serial, _rx_complete_irq);
+}
+
+void HardwareSerial::begin(unsigned long baud, void (* user_callback)(void)){
+	if (user_callback != NULL){
+		_serial.user_cb = user_callback;
+	}
+	begin(baud, SERIAL_8N1);
 }
 
 void HardwareSerial::end()
 {
-  _ready = false;
-
   // wait for transmission of outgoing data
-  flush(TX_TIMEOUT);
+  flush();
 
   uart_deinit(&_serial);
 
@@ -506,28 +486,18 @@ int HardwareSerial::availableForWrite(void)
 
 void HardwareSerial::flush()
 {
-  flush(0);
-}
-
-void HardwareSerial::flush(uint32_t timeout)
-{
   // If we have never written a byte, no need to flush. This special
   // case is needed since there is no way to force the TXC (transmit
   // complete) bit to 1 during initialization
-  if (_written) {
-    uint32_t tickstart = HAL_GetTick();
-    while ((_serial.tx_head != _serial.tx_tail)) {
-      // the interrupt handler will free up space for us
-      // Only manage timeout if any
-      if ((timeout != 0) && ((HAL_GetTick() - tickstart) >= timeout)) {
-        // clear any transmit data
-        _serial.tx_head = _serial.tx_tail;
-        break;
-      }
-    }
-    // If we get here, nothing is queued anymore (DRIE is disabled) and
-    // the hardware finished transmission (TXC is set).
+  if (!_written) {
+    return;
   }
+
+  while ((_serial.tx_head != _serial.tx_tail)) {
+    // nop, the interrupt handler will free up space for us
+  }
+  // If we get here, nothing is queued anymore (DRIE is disabled) and
+  // the hardware finished transmission (TXC is set).
 }
 
 size_t HardwareSerial::write(const uint8_t *buffer, size_t size)
@@ -617,38 +587,6 @@ void HardwareSerial::setTx(PinName _tx)
   _serial.pin_tx = _tx;
 }
 
-void HardwareSerial::setRts(uint32_t _rts)
-{
-  _serial.pin_rts = digitalPinToPinName(_rts);
-}
-
-void HardwareSerial::setCts(uint32_t _cts)
-{
-  _serial.pin_cts = digitalPinToPinName(_cts);
-}
-
-void HardwareSerial::setRtsCts(uint32_t _rts, uint32_t _cts)
-{
-  _serial.pin_rts = digitalPinToPinName(_rts);
-  _serial.pin_cts = digitalPinToPinName(_cts);
-}
-
-void HardwareSerial::setRts(PinName _rts)
-{
-  _serial.pin_rts = _rts;
-}
-
-void HardwareSerial::setCts(PinName _cts)
-{
-  _serial.pin_cts = _cts;
-}
-
-void HardwareSerial::setRtsCts(PinName _rts, PinName _cts)
-{
-  _serial.pin_rts = _rts;
-  _serial.pin_cts = _cts;
-}
-
 void HardwareSerial::setHalfDuplex(void)
 {
   _serial.pin_rx = NC;
@@ -670,21 +608,6 @@ void HardwareSerial::enableHalfDuplexRx(void)
       uart_enable_rx(&_serial);
     }
   }
-}
-
-void HardwareSerial::setRxInvert(void)
-{
-  _rx_invert = true;
-}
-
-void HardwareSerial::setTxInvert(void)
-{
-  _tx_invert = true;
-}
-
-void HardwareSerial::setDataInvert(void)
-{
-  _data_invert = true;
 }
 
 #endif // HAL_UART_MODULE_ENABLED && !HAL_UART_MODULE_ONLY

@@ -260,13 +260,14 @@ class String {
     String substring(unsigned int beginIndex, unsigned int endIndex) const;
 
     // modification
-    void replace(char find, char replace);
-    void replace(const String &find, const String &replace);
-    void remove(unsigned int index);
-    void remove(unsigned int index, unsigned int count);
-    void toLowerCase(void);
-    void toUpperCase(void);
-    void trim(void);
+    const String& replace(char find, char replace);
+    const String& replace(const String &find, const String &replace);
+    const String& remove(unsigned int index);
+    const String& remove(unsigned int index, unsigned int count);
+    const String& toLowerCase(void);
+    const String& toUpperCase(void);
+    const String& trim(int side);
+    const String& trim(void) { return this->trim(0); };
 
     // parsing/conversion
     long toInt(void) const;

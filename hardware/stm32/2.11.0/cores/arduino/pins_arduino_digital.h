@@ -17,9 +17,17 @@
 /* GPIO port (A to K + Z) * 16 pins: 192 */
 /* Arduino digital pins alias */
 enum {
-  D0,  D1,  D2,  D3,  D4,  D5,  D6,  D7,  D8,  D9,
-  D10, D11, D12, D13, D14, D15, D16, D17, D18, D19,
-  D20, D21
+  D0, D11, D12, D13, D14, D15, D16, 
+  
+  D5 = 8,   D6,  D7,
+  
+  D17, D18, D19, D20, D21,
+  
+  D8 = 22,  D9,  D10,
+  D1 = 38,  D2,  D3,  D4  
+
+   
+  
 #if NUM_DIGITAL_PINS > 22
   , D22
 #endif

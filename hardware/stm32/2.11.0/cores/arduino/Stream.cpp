@@ -268,6 +268,25 @@ String Stream::readStringUntil(char terminator)
   return ret;
 }
 
+String Stream::read_buf;
+
+String Stream::readln()
+{
+  while (available() > 0) {
+    char ch = (char)timedRead();
+    if (ch == '\n' || ch == 0) {
+      String res(read_buf);
+      read_buf = "";
+      return res;
+    }
+
+    if (ch != '\r')   // Ignore CR
+      read_buf += ch;
+  }
+  return "";
+}
+
+
 int Stream::findMulti(struct Stream::MultiTarget *targets, int tCount)
 {
   // any zero length target string automatically matches and would make
